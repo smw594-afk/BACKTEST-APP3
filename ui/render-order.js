@@ -546,7 +546,7 @@ function getVmMatchMarkup(order, slotNum) {
 
   const activeBr = window.BrokerService ? window.BrokerService.activeBroker : 'kiwoom';
   const vm = rawVm.filter(v => {
-    const b = v.broker || (window.BrokerService ? window.BrokerService.brokerForSlot(v.slot) : (Number(v.slot) <= 6 ? 'meritz' : (Number(v.slot) <= 11 ? 'ls' : 'kiwoom')));
+    const b = v.broker || (window.BrokerService ? window.BrokerService.brokerForSlot(v.slot) : (Number(v.slot) <= 5 ? 'meritz' : (Number(v.slot) === 6 ? 'meritz2' : (Number(v.slot) <= 11 ? 'ls' : 'kiwoom'))));
     if (b !== activeBr) return false;
     if (slotNum !== undefined && Number(v.slot) !== Number(slotNum)) return false;
     return true;
@@ -633,7 +633,7 @@ function getOrderStatusBadgeMarkup(order, slotNum) {
   if (currentPhase === 'reserved') {
     if (cache.lastUpdated > 0 && Array.isArray(cache.vmOrders) && cache.vmOrders.length > 0) {
       const activeVmOrders = cache.vmOrders.filter(v => {
-        const b = v.broker || (window.BrokerService ? window.BrokerService.brokerForSlot(v.slot) : (Number(v.slot) <= 6 ? "meritz" : (Number(v.slot) <= 11 ? "ls" : "kiwoom")));
+        const b = v.broker || (window.BrokerService ? window.BrokerService.brokerForSlot(v.slot) : (Number(v.slot) <= 5 ? "meritz" : (Number(v.slot) === 6 ? "meritz2" : (Number(v.slot) <= 11 ? "ls" : "kiwoom"))));
         if (b !== activeBr) return false;
         if (slotNum !== undefined && Number(v.slot) !== Number(slotNum)) return false;
         return true;
@@ -883,8 +883,9 @@ function renderCombinedOrderBook(allRawOrders, alreadyCombined = false) {
       const activeBr = window.BrokerService.activeBroker;
       const isKiwoom = activeBr === 'kiwoom';
       const isMeritz = activeBr === 'meritz';
-      const brokerName = isKiwoom ? '키움' : (isMeritz ? '메리츠' : 'LS');
-      const grad = isKiwoom ? '#f97316, #ea580c' : (isMeritz ? '#10b981, #059669' : '#a855f7, #7e22ce');
+      const isMeritz2 = activeBr === 'meritz2';
+      const brokerName = isKiwoom ? '키움' : (isMeritz ? '메리츠1' : (isMeritz2 ? '메리츠2' : 'LS'));
+      const grad = isKiwoom ? '#f97316, #ea580c' : (isMeritz ? '#10b981, #059669' : (isMeritz2 ? '#06b6d4, #0284c7' : '#a855f7, #7e22ce'));
       return `<tr><td colspan="3" style="padding:8px 4px; text-align:center;">
         <button id="btnSubmitCombinedOrders" onclick="window.submitCombinedOrdersToBroker()"
           style="width:100%; padding:8px 10px; border:none; border-radius:8px; cursor:pointer;
@@ -983,8 +984,9 @@ function renderOrderTableSlot(orders, slotNum) {
       const br = window.BrokerService.brokerForSlot(slotNum);
       const isKiwoom = br === 'kiwoom';
       const isMeritz = br === 'meritz';
-      const brokerName = isKiwoom ? '키움' : (isMeritz ? '메리츠' : 'LS');
-      const grad = isKiwoom ? '#f97316, #ea580c' : (isMeritz ? '#10b981, #059669' : '#a855f7, #7e22ce');
+      const isMeritz2 = br === 'meritz2';
+      const brokerName = isKiwoom ? '키움' : (isMeritz ? '메리츠1' : (isMeritz2 ? '메리츠2' : 'LS'));
+      const grad = isKiwoom ? '#f97316, #ea580c' : (isMeritz ? '#10b981, #059669' : (isMeritz2 ? '#06b6d4, #0284c7' : '#a855f7, #7e22ce'));
       return `<tr><td colspan="3" style="padding:6px 4px; text-align:center;">
         <button onclick="window.submitSlotOrdersToBroker(${slotNum})"
           style="width:100%; padding:6px 8px; border:none; border-radius:6px; cursor:pointer;
@@ -1301,7 +1303,7 @@ window.submitSlotOrdersToBroker = async function (slotNum) {
   //    화면과 다른 계좌로 주문이 나간다.
   const broker = window.BrokerService.brokerForSlot(slotNum);
   if (!broker) { alert(`유효하지 않은 슬롯(${slotNum})입니다.`); return; }
-  const brokerLabel = broker === "kiwoom" ? "키움" : (broker === "meritz" ? "메리츠" : "LS");
+  const brokerLabel = broker === "kiwoom" ? "키움" : (broker === "meritz" ? "메리츠1증권" : (broker === "meritz2" ? "메리츠2증권" : "LS증권"));
 
   // 실전/모의를 주문 직전에 서버에서 확인해 팝업에 명시한다.
   // 실전이면 이 확인 팝업이 유일한 안전장치이므로(자동주문 스케줄러 없음) 문구를 강하게.
@@ -1412,7 +1414,7 @@ window.getCombinedOrderEvaluationData = function() {
   // 3. VM Orders (VM 통합 주문표)
   const vmRawOrders = (Array.isArray(cache.vmOrders) ? cache.vmOrders : []).filter(v => {
     if (!v) return false;
-    const b = v.broker || (window.BrokerService ? window.BrokerService.brokerForSlot(v.slot) : (Number(v.slot) <= 6 ? 'meritz' : (Number(v.slot) <= 11 ? 'ls' : 'kiwoom')));
+    const b = v.broker || (window.BrokerService ? window.BrokerService.brokerForSlot(v.slot) : (Number(v.slot) <= 5 ? 'meritz' : (Number(v.slot) === 6 ? 'meritz2' : (Number(v.slot) <= 11 ? 'ls' : 'kiwoom'))));
     return b === activeBr;
   });
   let vmCombined = [];
@@ -1515,7 +1517,7 @@ window.getCombinedOrderEvaluationData = function() {
           const details = cache.marketCloseResult.report?.details || [];
           const activeDetails = details.filter(r => {
             if (!r) return false;
-            const b = r.broker || (window.BrokerService ? window.BrokerService.brokerForSlot(r.slot) : (Number(r.slot) <= 6 ? 'meritz' : (Number(r.slot) <= 11 ? 'ls' : 'kiwoom')));
+            const b = r.broker || (window.BrokerService ? window.BrokerService.brokerForSlot(r.slot) : (Number(r.slot) <= 5 ? 'meritz' : (Number(r.slot) === 6 ? 'meritz2' : (Number(r.slot) <= 11 ? 'ls' : 'kiwoom'))));
             return b === activeBr;
           });
           activeDetails.forEach(item => {
@@ -1546,7 +1548,7 @@ window.getCombinedOrderEvaluationData = function() {
             : (Array.isArray(cache.executed.results) ? cache.executed.results : []);
           const activeList = list.filter(r => {
             if (!r) return false;
-            const b = r.broker || (window.BrokerService ? window.BrokerService.brokerForSlot(r.slot) : (Number(r.slot) <= 6 ? 'meritz' : (Number(r.slot) <= 11 ? 'ls' : 'kiwoom')));
+            const b = r.broker || (window.BrokerService ? window.BrokerService.brokerForSlot(r.slot) : (Number(r.slot) <= 5 ? 'meritz' : (Number(r.slot) === 6 ? 'meritz2' : (Number(r.slot) <= 11 ? 'ls' : 'kiwoom'))));
             if (b !== activeBr) return false;
             // ⚠️ FAILED(발주 실패/증권사 거부) 건은 증권사 미체결 목록에 포함시키지 않음 (포함 시 실패 주문이 일치로 오판됨)
             if (r.status === 'FAILED' || r.error) return false;
@@ -2316,12 +2318,14 @@ function buildSheetVerificationBodyContent(vmRes) {
     const vm = vmRes.slotStates.find(s => s.slot === slot) || { slot, active: false, holdings: [] };
     if (!app?.active && !vm?.active) continue;
 
-    const br = window.BrokerService ? window.BrokerService.brokerForSlot(slot) : (slot <= 6 ? 'meritz' : (slot <= 11 ? 'ls' : 'kiwoom'));
+    const br = window.BrokerService ? window.BrokerService.brokerForSlot(slot) : (slot <= 5 ? 'meritz' : (slot === 6 ? 'meritz2' : (slot <= 11 ? 'ls' : 'kiwoom')));
     const brokerTag = br === 'kiwoom'
       ? '<span style="background:rgba(249,115,22,0.2); color:#f97316; border:1px solid #f97316; font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px;">키움</span>'
       : (br === 'meritz'
-        ? '<span style="background:rgba(16,185,129,0.2); color:#10b981; border:1px solid #10b981; font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px;">메리츠</span>'
-        : '<span style="background:rgba(168,85,247,0.2); color:#a855f7; border:1px solid #a855f7; font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px;">LS</span>');
+        ? '<span style="background:rgba(16,185,129,0.2); color:#10b981; border:1px solid #10b981; font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px;">메리츠1</span>'
+        : (br === 'meritz2'
+          ? '<span style="background:rgba(6,182,212,0.2); color:#06b6d4; border:1px solid #06b6d4; font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px;">메리츠2</span>'
+          : '<span style="background:rgba(168,85,247,0.2); color:#a855f7; border:1px solid #a855f7; font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px;">LS</span>'));
 
     const sheet = vm.sheetActual || {
       date: vm.date,
@@ -2622,8 +2626,8 @@ window.submitCombinedOrdersToBroker = async function() {
   }
 
   const broker = window.BrokerService?.activeBroker || 'meritz';
-  const brokerLabel = broker === 'meritz' ? '메리츠증권' : (broker === 'ls' ? 'LS증권' : '키움증권');
-  const slotRange = broker === 'meritz' ? '1~6' : (broker === 'ls' ? '7~11' : '12');
+  const brokerLabel = broker === 'meritz' ? '메리츠1증권' : (broker === 'meritz2' ? '메리츠2증권' : (broker === 'ls' ? 'LS증권' : '키움증권'));
+  const slotRange = broker === 'meritz' ? '1~5' : (broker === 'meritz2' ? '6' : (broker === 'ls' ? '7~11' : '12'));
 
   const symbol = (typeof getSoleActiveTicker === 'function' ? getSoleActiveTicker() : '') || 'SOXL';
 

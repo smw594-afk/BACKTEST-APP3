@@ -1123,7 +1123,7 @@ async function renderKiwoomBalanceOnStatsTable(table) {
   if (!table) table = document.getElementById('homeAccountTable') || document.getElementById('statsTable');
   if (!table) return;
   const broker = window.BrokerService ? window.BrokerService.activeBroker : "kiwoom";
-  const brokerLabel = broker === "ls" ? "LS" : (broker === "meritz" ? "메리츠" : "키움");
+  const brokerLabel = broker === "ls" ? "LS" : (broker === "meritz" ? "메리츠1" : (broker === "meritz2" ? "메리츠2" : "키움"));
 
   const currentUid = (window.BrokerService && typeof window.BrokerService.getUserId === 'function')
     ? window.BrokerService.getUserId()

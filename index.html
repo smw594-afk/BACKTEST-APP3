@@ -158,8 +158,8 @@
   <!-- Phase 3: UI Layer (layout, state, events) -->
   <script src="ui/layout-detector.js?v=cf_v1787732256753" defer></script>
   <script src="services/push-notification-service.js?v=cf_v20261020_01" defer></script>
-  <script src="services/broker-service.js?v=cf_v20261030_02" defer></script>
-  <script src="services/broker-reconcile.js?v=cf_v20261030_04" defer></script>
+  <script src="services/broker-service.js?v=cf_v20261031_03" defer></script>
+  <script src="services/broker-reconcile.js?v=cf_v20261031_02" defer></script>
   <script src="services/rebalance-simulator.js?v=cf_v20261027_02" defer></script>
   <!-- UI Helpers (Performance icons, analysis) -->
   <script src="ui/helpers/performance-icons.js?v=cf_v1787732256753" defer></script>
@@ -213,7 +213,7 @@
   <div class="settings-overlay hidden" id="settingsScreen" onclick="if(event.target === this) toggleSettings()">
     <div class="settings-modal">
       <h3>⚙️ 투자 설정</h3>
-      <!-- 슬롯 1 = 키움, 2~6 = 메리츠, 7~12 = LS증권 (broker-service.js의 brokerForSlot과 동일 규칙).
+      <!-- 슬롯 1~5 = 메리츠1, 6 = 메리츠2, 7~11 = LS증권, 12 = 키움 (broker-service.js의 brokerForSlot과 동일 규칙).
            2026-08-06 6→12 확장: 활성 브로커의 6개 그룹만 보이고 나머지는 숨긴다
            (BrokerService.applySettingsTabVisibility()가 표시/숨김을 담당).
            버튼 id는 기존 `tabSlot{N}` 규약을 그대로 유지해야 switchSettingsTab /
@@ -222,9 +222,9 @@
            flex인 채로 두면 그룹 div가 flex 아이템이 되어 내용 크기(≈160px)로 줄어 모달 폭의
            절반만 차지한다. block + width:100%로 전체 폭을 쓰게 한다. -->
       <div style="display:block; width:100%; margin-bottom:12px;" id="settingsTabContainer">
-        <!-- 🟢 메리츠 (슬롯 1~6) -->
+        <!-- 🟢 메리츠1 (슬롯 1~5) -->
         <div id="settingsTabGroupMeritz" style="display:none; width:100%;">
-          <div style="font-size:10px; font-weight:800; color:#10b981; text-align:center; padding:2px 0; margin-bottom:4px; border-bottom:1px solid rgba(16,185,129,0.3);">🟢 메리츠 (슬롯 1~6)</div>
+          <div style="font-size:10px; font-weight:800; color:#10b981; text-align:center; padding:2px 0; margin-bottom:4px; border-bottom:1px solid rgba(16,185,129,0.3);">🟢 메리츠1 (슬롯 1~5)</div>
           <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px;">
             <button id="tabSlot1" onclick="switchSettingsTab(1)" class="btn-action"
               style="height:32px; font-size:11px; background:rgba(51,65,85,0.8);">투자법 1</button>
@@ -236,6 +236,12 @@
               style="height:32px; font-size:11px; background:rgba(51,65,85,0.8);">투자법 4</button>
             <button id="tabSlot5" onclick="switchSettingsTab(5)" class="btn-action"
               style="height:32px; font-size:11px; background:rgba(51,65,85,0.8);">투자법 5</button>
+          </div>
+        </div>
+        <!-- 🟢 메리츠2 (슬롯 6) -->
+        <div id="settingsTabGroupMeritz2" style="display:none; width:100%;">
+          <div style="font-size:10px; font-weight:800; color:#10b981; text-align:center; padding:2px 0; margin-bottom:4px; border-bottom:1px solid rgba(16,185,129,0.3);">🟢 메리츠2 (슬롯 6)</div>
+          <div style="display:grid; grid-template-columns:repeat(1, 1fr); gap:4px;">
             <button id="tabSlot6" onclick="switchSettingsTab(6)" class="btn-action"
               style="height:32px; font-size:11px; background:rgba(51,65,85,0.8);">투자법 6</button>
           </div>
@@ -749,9 +755,9 @@
     <div class="top-left">
       <div id="ledLamp" class="led-lamp"></div>
       <div class="user-id-box" id="userDisplayHeader" onclick="confirmLogout()" title="클릭하여 로그아웃" style="white-space:nowrap; overflow:hidden; text-overflow:clip; max-width:100%; display:inline-block;">로딩중...</div>
-      <!-- 메리츠 / 키움 / LS 선택 버튼 (broker-service.js switchBrokerMode가 갱신) -->
+      <!-- 메리츠1 / 메리츠2 / LS / 키움 선택 버튼 (broker-service.js switchBrokerMode가 갱신) -->
       <button id="btnSingleBrokerNav" onclick="window.BrokerService && window.BrokerService.openBrokerSelectPopup()"
-        style="margin-left:6px; border:none; border-radius:6px; padding:3px 8px; font-weight:700; font-size:11px; cursor:pointer; background:linear-gradient(135deg,#10b981,#059669); color:#000; white-space:nowrap; position:relative; z-index:10;">메리츠 <span style="font-size:9px;">▼</span></button>
+        style="margin-left:6px; border:none; border-radius:6px; padding:3px 8px; font-weight:700; font-size:11px; cursor:pointer; background:linear-gradient(135deg,#10b981,#059669); color:#000; white-space:nowrap; position:relative; z-index:10;">메리츠1 <span style="font-size:9px;">▼</span></button>
     </div>
     <div class="top-right">
       <button id="btnInstant" class="top-icon-btn" title="홈 UI (길게 누르면 갱신)" onclick="showOrderView()"><span id="icoInstant">🏠</span></button>
@@ -1273,19 +1279,19 @@
   <script src="engine/strategies.js?v=cf_v20261028_01" defer></script>
   <script src="engine/engine.js?v=cf_v1788831920176" defer></script>
   <script src="engine/core.js?v=cf_v1787844589408" defer></script>
-  <script src="ui/render-order.js?v=cf_v20261028_01" defer></script>
+  <script src="ui/render-order.js?v=cf_v20261031_02" defer></script>
   <script src="ui/render-holdings.js?v=cf_v20261030_04" defer></script>
   <script src="ui/render-performance.js?v=cf_v20260929_03" defer></script>
-  <script src="ui/render-stats.js?v=cf_v20261028_02" defer></script>
-  <script src="ui/render-trade-history.js?v=cf_v20261030_04" defer></script>
+  <script src="ui/render-stats.js?v=cf_v20261031_02" defer></script>
+  <script src="ui/render-trade-history.js?v=cf_v20261031_02" defer></script>
   <script src="ui/render-price-info.js?v=cf_v20261027_01" defer></script>
   <script src="ui/render-ui-updates.js?v=cf_v20260912_01" defer></script>
-  <script src="ui/render-toggles.js?v=cf_v20261023_01" defer></script>
-  <script src="ui/render-helpers.js?v=cf_v20261029_01" defer></script>
+  <script src="ui/render-toggles.js?v=cf_v20261031_03" defer></script>
+  <script src="ui/render-helpers.js?v=cf_v20261031_02" defer></script>
   <script src="ui/render-notifications.js?v=cf_v20261003_02" defer></script>
   <script src="ui/render-heatmap.js?v=cf_v20261029_06" defer></script>
   <script src="ui/render-misc.js?v=cf_v20261030_02" defer></script>
-  <script src="script.js?v=cf_v20261029_01" defer></script>
+  <script src="script.js?v=cf_v20261031_02" defer></script>
 
 
 </body>

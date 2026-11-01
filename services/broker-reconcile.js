@@ -19,8 +19,8 @@
   "use strict";
 
   const CACHE_MS = 60000; // 1분 캐시 (키움·메리츠·LS 공통 1분 주기 갱신)
-  const BROKERS = ["kiwoom", "meritz", "ls"];
-  const BROKER_LABEL = { kiwoom: "🟢 키움", meritz: "🟠 메리츠", ls: "🟣 LS증권" };
+  const BROKERS = ["kiwoom", "meritz", "meritz2", "ls"];
+  const BROKER_LABEL = { kiwoom: "🟢 키움", meritz: "🟠 메리츠1", meritz2: "🟢 메리츠2", ls: "🟣 LS증권" };
 
   const fillsCache = {};   // broker → { at, data }
   const fillsPromise = {};
@@ -113,7 +113,7 @@
   // 체결 대조가 엉뚱한 브로커 계좌를 보게 됐다.
   const brokerForSlot = (slot) => (window.BrokerService
     ? window.BrokerService.brokerForSlot(slot)
-    : (Number(slot) <= 6 ? "meritz" : (Number(slot) <= 11 ? "ls" : "kiwoom")));
+    : (Number(slot) <= 5 ? "meritz" : (Number(slot) === 6 ? "meritz2" : (Number(slot) <= 11 ? "ls" : "kiwoom"))));
 
   // ─────────── cached proxy reads ───────────
   function hydrateFillsSnapshots() {
@@ -392,7 +392,7 @@
     const maxSlots = window.MAX_SLOTS || 12;
     for (let s = 1; s <= maxSlots; s++) {
       if (typeof window.isSlotActive === 'function' && !window.isSlotActive(s)) continue;
-      const sBroker = window.BrokerService ? window.BrokerService.brokerForSlot(s) : (s <= 6 ? 'meritz' : (s <= 11 ? 'ls' : 'kiwoom'));
+      const sBroker = window.BrokerService ? window.BrokerService.brokerForSlot(s) : (s <= 5 ? 'meritz' : (s === 6 ? 'meritz2' : (s <= 11 ? 'ls' : 'kiwoom')));
       if (sBroker !== targetBroker) continue;
 
       const sTicker = normSymbol(window.slotConfigs?.[s]?.basics?.ticker || '');
@@ -859,6 +859,8 @@ window.toggleGcpBotEngine = async function() {
         await window.BrokerService.setKiwoomAutoOrder(!isStopping);
       } else if (active === "meritz") {
         await window.BrokerService.setMeritzAutoOrder(!isStopping);
+      } else if (active === "meritz2") {
+        await window.BrokerService.setMeritz2AutoOrder(!isStopping);
       } else {
         await window.BrokerService.setLsAutoOrder(!isStopping);
       }

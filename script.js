@@ -19,7 +19,7 @@ const GAS_URL = "https://script.google.com/macros/s/AKfycbxUSDds-kN5QQL9cvuNeSJu
 // 쓰기(로그인/입출금/자동저장)는 그대로 GAS_URL을 사용한다.
 const BACKTEST_LOG_SPREADSHEET_ID = "1SrDC8Gkm8ztodtvt_oAOSEQMHE2U-CphetIMz7qWqQY";
 const APP_VERSION = "3.642";
-// 2026-08-06: 6→12 확장. 2026-10-12 개편: 메리츠 1~6, LS 7~11, 키움 12.
+// 2026-08-06: 6→12 확장. 2026-10-31 개편: 메리츠1 1~5, 메리츠2 6, LS 7~11, 키움 12.
 // 브로커 판정은 BrokerService.brokerForSlot(services/broker-service.js)이 단일 기준이며,
 // 서버 쪽 짝(proxy/broker3-proxy.js의 KIWOOM_MAX_SLOT/MERITZ_MAX_SLOT, daily-backtest3.js의 BROKER_OF)과
 // 경계값을 **항상 함께** 유지해야 한다.
@@ -2754,7 +2754,7 @@ function getAccountBalanceData() {
 
   return {
     broker,
-    brokerLabel: broker === "ls" ? "LS" : "키움",
+    brokerLabel: broker === "ls" ? "LS" : (broker === "meritz" ? "메리츠1" : (broker === "meritz2" ? "메리츠2" : "키움")),
     result,
     usdCash,
     buyingPower,
@@ -3703,11 +3703,11 @@ async function pushTodayOrders(freshBySlot) {
     if (!myUserId) return { ok: false, reason: "userId 없음" };
 
     // ⭐️ [통합 주문표 단일 발주] 개별 슬롯별로 따로 발주하지 않고,
-    // 동일 브로커(메리츠 슬롯 1~6 / LS 슬롯 7~11 / 키움 슬롯 12) 그룹별로 주문들을 모아 퉁치기(run_tungchigi_master)를 실행한 뒤
+    // 동일 브로커(메리츠1 슬롯 1~5 / 메리츠2 슬롯 6 / LS 슬롯 7~11 / 키움 슬롯 12) 그룹별로 주문들을 모아 퉁치기(run_tungchigi_master)를 실행한 뒤
     // 통합 주문표(1개 티켓)로 단일화하여 VM에 전송/예약합니다. (예수금 이중잠김 및 개별 튕김 원천 방지)
-    const rawOrdersByBroker = { kiwoom: [], meritz: [], ls: [] };
-    const tickerByBroker = { kiwoom: "", meritz: "", ls: "" };
-    const repSlotByBroker = { meritz: 1, ls: 7, kiwoom: 12 };
+    const rawOrdersByBroker = { kiwoom: [], meritz: [], meritz2: [], ls: [] };
+    const tickerByBroker = { kiwoom: "", meritz: "", meritz2: "", ls: "" };
+    const repSlotByBroker = { meritz: 1, meritz2: 6, ls: 7, kiwoom: 12 };
 
     for (let i = 1; i <= MAX_SLOTS; i++) {
       if (!isSlotActive(i)) continue;
@@ -3715,7 +3715,7 @@ async function pushTodayOrders(freshBySlot) {
       const res = (typeof getBestResult === 'function') ? getBestResult(rawRes, i) : rawRes;
       if (!res) continue;
       const symbol = String(getSlotConfig(i)?.basics?.ticker || "").toUpperCase();
-      const broker = window.BrokerService ? window.BrokerService.brokerForSlot(i) : (i <= 6 ? "meritz" : (i <= 11 ? "ls" : "kiwoom"));
+      const broker = window.BrokerService ? window.BrokerService.brokerForSlot(i) : (i <= 5 ? "meritz" : (i === 6 ? "meritz2" : (i <= 11 ? "ls" : "kiwoom")));
       if (symbol) tickerByBroker[broker] = symbol;
       if (!repSlotByBroker[broker]) repSlotByBroker[broker] = i;
 
@@ -3734,10 +3734,10 @@ async function pushTodayOrders(freshBySlot) {
     const orders = [];
     const tungFn = typeof window.run_tungchigi_master === "function" ? window.run_tungchigi_master : null;
 
-    for (const br of ["kiwoom", "meritz", "ls"]) {
+    for (const br of ["kiwoom", "meritz", "meritz2", "ls"]) {
       const rawList = rawOrdersByBroker[br];
       const symbol = tickerByBroker[br] || "SOXL";
-      const repSlot = repSlotByBroker[br] || (br === "meritz" ? 1 : (br === "ls" ? 7 : 12));
+      const repSlot = repSlotByBroker[br] || (br === "meritz" ? 1 : (br === "meritz2" ? 6 : (br === "ls" ? 7 : 12)));
       if (!rawList || rawList.length === 0) continue;
 
       const combined = tungFn ? tungFn(rawList) : rawList;

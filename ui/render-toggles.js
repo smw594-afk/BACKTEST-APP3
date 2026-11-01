@@ -11,10 +11,10 @@ function toggleSettings() {
     screen.classList.remove('hidden');
     screen.style.display = 'flex';
     updateSettingsTabButtons();
-    // 활성 브로커의 슬롯 탭만 보이게 맞춘다(키움 1~6 / LS 7~12).
+    // 활성 브로커의 슬롯 탭만 보이게 맞춘다(메리츠1 1~5 / 메리츠2 6 / LS 7~11 / 키움 12).
     window.BrokerService?.applySettingsTabVisibility?.();
     try {
-      const broker = window.BrokerService?.activeBroker || 'kiwoom';
+      const broker = window.BrokerService?.activeBroker || 'meritz';
       if (typeof syncManualPrincipalInput === 'function') {
         syncManualPrincipalInput(broker);
       } else if (typeof window.syncManualPrincipalInput === 'function') {

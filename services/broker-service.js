@@ -1,7 +1,7 @@
 /**
  * App 3 Broker Service Manager (Meritz + LS + Kiwoom)
- * Slots 1~6 = Meritz, Slots 7~11 = LS Securities, Slot 12 = Kiwoom
- * 2026-10-12 개편: 메리츠 1~6, LS 7~11, 키움 12
+ * Slots 1~5 = Meritz1, Slot 6 = Meritz2, Slots 7~11 = LS Securities, Slot 12 = Kiwoom
+ * 2026-10-31 개편: 메리츠1 1~5, 메리츠2 6, LS 7~11, 키움 12
  * Supports Local Storage Key Pre-filling & VM Proxy Sync
  */
 
@@ -25,11 +25,14 @@ window.BrokerService = {
   setMeritzAutoOrder: async function(enabled) {
     return this.setAutoOrder("meritz", enabled);
   },
+  setMeritz2AutoOrder: async function(enabled) {
+    return this.setAutoOrder("meritz2", enabled);
+  },
   setLsAutoOrder: async function(enabled) {
     return this.setAutoOrder("ls", enabled);
   },
 
-  // 설정 화면의 슬롯 탭을 활성 브로커 것만 보이게 한다(메리츠=1~6 / LS=7~11 / 키움=12).
+  // 설정 화면의 슬롯 탭을 활성 브로커 것만 보이게 한다(메리츠1=1~5 / 메리츠2=6 / LS=7~11 / 키움=12).
   // ⚠️ 표시만 바꾸면 안 된다 — 지금 열려 있는 탭(activeSettingsTab)이 반대 브로커 슬롯이면
   //    사용자에게 보이지 않는 슬롯에 설정이 저장된다. 그래서 현재 브로커의 첫 슬롯으로 옮긴다.
   applySettingsTabVisibility() {
@@ -37,6 +40,7 @@ window.BrokerService = {
     const groups = {
       kiwoom: "settingsTabGroupKiwoom",
       meritz: "settingsTabGroupMeritz",
+      meritz2: "settingsTabGroupMeritz2",
       ls: "settingsTabGroupLs"
     };
     Object.keys(groups).forEach((b) => {
@@ -133,10 +137,15 @@ window.BrokerService = {
           btn.style.color = "#fff";
           btn.style.boxShadow = "0 2px 6px rgba(249,115,22,0.4)";
         } else if (broker === "meritz") {
-          btn.innerHTML = '메리츠 <span style="font-size:9px;">▼</span>';
+          btn.innerHTML = '메리츠1 <span style="font-size:9px;">▼</span>';
           btn.style.background = "linear-gradient(135deg, #10b981, #059669)";
           btn.style.color = "#000";
           btn.style.boxShadow = "0 2px 6px rgba(16,185,129,0.4)";
+        } else if (broker === "meritz2") {
+          btn.innerHTML = '메리츠2 <span style="font-size:9px;">▼</span>';
+          btn.style.background = "linear-gradient(135deg, #06b6d4, #0284c7)";
+          btn.style.color = "#fff";
+          btn.style.boxShadow = "0 2px 6px rgba(6,182,212,0.4)";
         } else {
           btn.innerHTML = 'LS <span style="font-size:9px;">▼</span>';
           btn.style.background = "linear-gradient(135deg, #a855f7, #7e22ce)";
@@ -297,11 +306,18 @@ window.BrokerService = {
         <p style="font-size:12px; color:#94a3b8; margin-bottom:14px;">사용하실 증권사 모드를 선택해 주세요.</p>
 
         <div style="display:flex; flex-direction:column; gap:10px;">
-          <!-- 메리츠증권 선택 버튼 -->
+          <!-- 메리츠1증권 선택 버튼 -->
           <button onclick="document.getElementById('broker-select-popup-modal')?.remove(); window.BrokerService.switchBrokerMode('meritz');" 
             style="padding:12px; border-radius:10px; background:${active === 'meritz' ? 'linear-gradient(135deg, #10b981, #059669)' : '#0f172a'}; color:${active === 'meritz' ? '#000' : '#fff'}; border:2px solid ${active === 'meritz' ? '#10b981' : '#334155'}; font-size:14px; font-weight:700; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center;">
-            <span>🟢 메리츠 모드 (슬롯 1~6)</span>
+            <span>🟢 메리츠1 모드 (슬롯 1~5)</span>
             ${active === 'meritz' ? '<span style="font-size:11px; background:#000; color:#10b981; padding:2px 6px; border-radius:4px; font-weight:800;">선택됨 ✓</span>' : ''}
+          </button>
+
+          <!-- 메리츠2증권 선택 버튼 -->
+          <button onclick="document.getElementById('broker-select-popup-modal')?.remove(); window.BrokerService.switchBrokerMode('meritz2');" 
+            style="padding:12px; border-radius:10px; background:${active === 'meritz2' ? 'linear-gradient(135deg, #06b6d4, #0284c7)' : '#0f172a'}; color:#fff; border:2px solid ${active === 'meritz2' ? '#06b6d4' : '#334155'}; font-size:14px; font-weight:700; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center;">
+            <span>🟢 메리츠2 모드 (슬롯 6)</span>
+            ${active === 'meritz2' ? '<span style="font-size:11px; background:#fff; color:#0284c7; padding:2px 6px; border-radius:4px; font-weight:800;">선택됨 ✓</span>' : ''}
           </button>
 
           <!-- LS증권 선택 버튼 -->
@@ -347,13 +363,13 @@ window.BrokerService = {
     const old = document.getElementById("broker-maintenance-notice-modal");
     if (old) old.remove();
 
-    const isMeritz = targetBroker === "meritz";
+    const isMeritz = targetBroker === "meritz" || targetBroker === "meritz2";
     const isLs = targetBroker === "ls";
-    const brokerName = isMeritz ? "메리츠증권" : (isLs ? "LS증권" : "키움증권");
-    const brokerColor = isMeritz ? "#10b981" : (isLs ? "#a855f7" : "#f97316");
-    const altBroker = targetBroker === "kiwoom" ? "meritz" : "kiwoom";
-    const altBrokerName = altBroker === "meritz" ? "🟢 메리츠증권" : "🟢 키움증권";
-    const altBrokerSlots = altBroker === "meritz" ? "슬롯 1~6" : "슬롯 12";
+    const brokerName = targetBroker === "meritz" ? "메리츠1증권" : (targetBroker === "meritz2" ? "메리츠2증권" : (isLs ? "LS증권" : "키움증권"));
+    const brokerColor = targetBroker === "meritz" ? "#10b981" : (targetBroker === "meritz2" ? "#06b6d4" : (isLs ? "#a855f7" : "#f97316"));
+    const altBroker = isMeritz ? "ls" : "meritz";
+    const altBrokerName = altBroker === "ls" ? "🟣 LS증권" : "🟢 메리츠1증권";
+    const altBrokerSlots = altBroker === "ls" ? "슬롯 7~11" : "슬롯 1~5";
 
     // 점검 스케줄 상세 안내
     const maintInfo = isMeritz ? {
@@ -408,7 +424,7 @@ window.BrokerService = {
         </div>
         <div style="display:flex; flex-direction:column; gap:8px;">
           <button onclick="document.getElementById('broker-maintenance-notice-modal')?.remove(); window.BrokerService.switchBrokerMode('${altBroker}');"
-            style="padding:10px; border-radius:8px; background:${altBroker === 'meritz' ? 'linear-gradient(135deg, #10b981, #059669)' : (altBroker === 'kiwoom' ? 'linear-gradient(135deg, #f97316, #ea580c)' : 'linear-gradient(135deg, #a855f7, #7e22ce)')}; color:${altBroker === 'meritz' ? '#000' : '#fff'}; border:none; font-size:12.5px; font-weight:700; cursor:pointer;">
+            style="padding:10px; border-radius:8px; background:${altBroker === 'meritz' ? 'linear-gradient(135deg, #10b981, #059669)' : (altBroker === 'meritz2' ? 'linear-gradient(135deg, #06b6d4, #0284c7)' : (altBroker === 'kiwoom' ? 'linear-gradient(135deg, #f97316, #ea580c)' : 'linear-gradient(135deg, #a855f7, #7e22ce)'))}; color:${altBroker === 'meritz' ? '#000' : '#fff'}; border:none; font-size:12.5px; font-weight:700; cursor:pointer;">
             ${altBrokerName} 모드로 전환 (${altBrokerSlots})
           </button>
           <button onclick="document.getElementById('broker-maintenance-notice-modal')?.remove();"
@@ -429,16 +445,25 @@ window.BrokerService = {
   },
 
   // ⚠️ 슬롯 → 브로커 판정의 단일 진실 공급원.
-  // 2026-10-12 개편: 슬롯 1~6=메리츠, 슬롯 7~11=LS, 슬롯 12=키움.
+  // 2026-10-31 개편: 슬롯 1~5=메리츠1(meritz), 슬롯 6=메리츠2(meritz2), 슬롯 7~11=LS, 슬롯 12=키움.
   // 서버 쪽 짝: proxy/broker3-proxy.js의 brokerForSlot, daily-backtest3.js의 BROKER_OF.
   // 경계값은 항상 함께 바꾼다.
-  MERITZ_SLOTS: [1, 2, 3, 4, 5, 6],
+  BROKER_LABEL: {
+    meritz: "메리츠1",
+    meritz2: "메리츠2",
+    ls: "LS증권",
+    kiwoom: "키움증권"
+  },
+
+  MERITZ_SLOTS: [1, 2, 3, 4, 5],
+  MERITZ2_SLOTS: [6],
   LS_SLOTS: [7, 8, 9, 10, 11],
   KIWOOM_SLOTS: [12],
 
   brokerForSlot(slot) {
     const s = Number(slot);
-    if (s >= 1 && s <= 6) return "meritz";
+    if (s >= 1 && s <= 5) return "meritz";
+    if (s === 6) return "meritz2";
     if (s >= 7 && s <= 11) return "ls";
     if (s === 12) return "kiwoom";
     return null; // ⚠️ 유효 슬롯(1~12) 외에는 절대 fallback 브로커를 반환하지 않는다
@@ -457,7 +482,7 @@ window.BrokerService = {
     const slotNum = Number(slot);
     const max = window.MAX_SLOTS || 12;
     if (!(slotNum >= 1 && slotNum <= max)) return false;
-    if (broker === "kiwoom" || broker === "meritz" || broker === "ls") return this.brokerForSlot(slotNum) === broker;
+    if (broker === "kiwoom" || broker === "meritz" || broker === "meritz2" || broker === "ls") return this.brokerForSlot(slotNum) === broker;
     return true;
   },
 
@@ -654,12 +679,15 @@ window.BrokerService = {
 
   getSavedKeys(broker) {
     try {
-      const raw = localStorage.getItem(`vtotal3_${broker}_keys`);
+      const userId = this.getUserId();
+      if (!userId) return { appKey: "", appSecret: "", accountNo: "" };
+      const userScopedKey = `vtotal3_${userId}_${broker}_keys`;
+      const raw = localStorage.getItem(userScopedKey);
       const parsed = raw ? JSON.parse(raw) : {};
       // 과거 버전이 appSecret을 저장했을 수 있다 — 읽는 즉시 제거(마이그레이션).
       if (parsed && parsed.appSecret) {
         delete parsed.appSecret;
-        localStorage.setItem(`vtotal3_${broker}_keys`, JSON.stringify(parsed));
+        localStorage.setItem(userScopedKey, JSON.stringify(parsed));
       }
       return { appKey: parsed.appKey || "", appSecret: "", accountNo: parsed.accountNo || "" };
     } catch (e) {
@@ -677,7 +705,7 @@ window.BrokerService = {
 
     const title = broker === "kiwoom"
       ? "🟠 키움증권 해외주식 API 키 설정"
-      : (broker === "meritz" ? "🟢 메리츠증권 해외주식 API 키 설정" : "🟣 LS증권 해외주식 API 키 설정");
+      : (broker === "meritz" ? "🟢 메리츠1증권 해외주식 API 키 설정" : (broker === "meritz2" ? "🟢 메리츠2증권 해외주식 API 키 설정" : "🟣 LS증권 해외주식 API 키 설정"));
     const saved = this.getSavedKeys(broker);
 
     const modal = document.createElement("div");
@@ -693,25 +721,31 @@ window.BrokerService = {
           <span onclick="document.getElementById('broker-key-modal').remove()" style="cursor:pointer; font-size:20px; color:#94a3b8;">&times;</span>
         </h3>
 
-        <!-- 브로커 선택 탭: 메리츠/LS/키움 각각 따로 등록한다 -->
-        <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <!-- 브로커 선택 탭: 메리츠1/메리츠2/LS/키움 각각 따로 등록한다 -->
+        <div style="display:flex; gap:6px; margin-bottom:14px;">
           <button onclick="window.BrokerService.openBrokerKeyModal('meritz')"
-            style="flex:1; padding:8px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:700;
+            style="flex:1; padding:8px 4px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:700;
                    border:2px solid ${broker === 'meritz' ? '#10b981' : '#334155'};
                    background:${broker === 'meritz' ? 'linear-gradient(135deg,#10b981,#059669)' : '#0f172a'}; color:${broker === 'meritz' ? '#000' : '#fff'};">
-            🟢 메리츠 (슬롯1~6)
+            🟢 메리츠1(1~5)
+          </button>
+          <button onclick="window.BrokerService.openBrokerKeyModal('meritz2')"
+            style="flex:1; padding:8px 4px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:700;
+                   border:2px solid ${broker === 'meritz2' ? '#06b6d4' : '#334155'};
+                   background:${broker === 'meritz2' ? 'linear-gradient(135deg,#06b6d4,#0d9488)' : '#0f172a'}; color:#fff;">
+            🟢 메리츠2(6)
           </button>
           <button onclick="window.BrokerService.openBrokerKeyModal('ls')"
-            style="flex:1; padding:8px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:700;
+            style="flex:1; padding:8px 4px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:700;
                    border:2px solid ${broker === 'ls' ? '#a855f7' : '#334155'};
                    background:${broker === 'ls' ? 'linear-gradient(135deg,#a855f7,#7e22ce)' : '#0f172a'}; color:#fff;">
-            🟢 LS (슬롯7~11)
+            🟢 LS(7~11)
           </button>
           <button onclick="window.BrokerService.openBrokerKeyModal('kiwoom')"
-            style="flex:1; padding:8px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:700;
+            style="flex:1; padding:8px 4px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:700;
                    border:2px solid ${broker === 'kiwoom' ? '#f97316' : '#334155'};
                    background:${broker === 'kiwoom' ? 'linear-gradient(135deg,#f97316,#ea580c)' : '#0f172a'}; color:#fff;">
-            🟠 키움 (슬롯12)
+            🟠 키움(12)
           </button>
         </div>
 
@@ -779,7 +813,7 @@ window.BrokerService = {
         </div>
         <div style="margin-top:12px;">
           <label style="display:block; font-size:12px; margin-bottom:4px; color:#cbd5e1;">계좌번호</label>
-          <input type="text" id="broker-modal-account" value="${saved.accountNo || (broker === 'meritz' ? '3025-2117-01' : '')}" placeholder="계좌번호 입력" style="width:100%; padding:10px; border-radius:6px; background:#0f172a; border:1px solid #334155; color:#fff; font-size:14px; outline:none;" />
+          <input type="text" id="broker-modal-account" value="${saved.accountNo || ''}" placeholder="계좌번호 입력" style="width:100%; padding:10px; border-radius:6px; background:#0f172a; border:1px solid #334155; color:#fff; font-size:14px; outline:none;" />
         </div>
         <div style="margin-top:24px; display:flex; gap:10px; justify-content:flex-end; align-items:center;">
           <button onclick="document.getElementById('broker-key-modal').remove()" style="padding:10px 18px; border-radius:6px; background:#475569; color:#fff; border:none; cursor:pointer; font-size:13px; font-weight:500;">취소</button>
@@ -803,6 +837,20 @@ window.BrokerService = {
         el.innerHTML = `<span style="color:#94a3b8;">키 미등록 — 먼저 저장하세요</span>`;
         return;
       }
+      if (st.accountNo) {
+        const accInput = document.getElementById("broker-modal-account");
+        if (accInput) {
+          const curDigits = accInput.value.replace(/\D/g, "");
+          const srvDigits = String(st.accountNo).replace(/\D/g, "");
+          if (!curDigits || (srvDigits && curDigits !== srvDigits)) {
+            accInput.value = st.accountNo;
+            if (curDigits && srvDigits && curDigits !== srvDigits) {
+              const appKeyInput = document.getElementById("broker-modal-appkey");
+              if (appKeyInput) appKeyInput.value = "";
+            }
+          }
+        }
+      }
       const on = !!st.autoOrderEnabled;
       const mode = String(st.paperMode) === "1" ? "모의" : "실전";
       let extraBal = "";
@@ -825,7 +873,7 @@ window.BrokerService = {
   },
 
   async toggleBotFromModal(broker, enabled) {
-    const label = broker === "kiwoom" ? "키움" : (broker === "meritz" ? "메리츠" : "LS증권");
+    const label = broker === "kiwoom" ? "키움" : (broker === "meritz" ? "메리츠1" : (broker === "meritz2" ? "메리츠2" : "LS증권"));
     // 실계좌 자동발주를 켜는 쪽만 확인을 받는다(끄는 건 언제나 안전).
     if (enabled && !confirm(`[${label}] GCP 자동주문 봇을 가동합니다.\n\n개장 10분 전에 예약된 주문이 사람 확인 없이 실제로 나갑니다.\n계속할까요?`)) return;
     const el = document.getElementById("broker-autoorder-status");
@@ -1078,11 +1126,14 @@ window.BrokerService = {
         saveBtn.style.cursor = "wait";
       }
 
-      // 1. 편의용 프리필만 로컬 저장 — appSecret은 절대 브라우저에 남기지 않는다(골든 룰 5).
-      localStorage.setItem(`vtotal3_${broker}_keys`, JSON.stringify({ appKey, accountNo }));
+      // 1. 편의용 프리필만 사용자별 스코프로 로컬 저장 — appSecret은 절대 브라우저에 남기지 않는다(골든 룰 5).
+      const userId = this.getUserId();
+      if (userId) {
+        localStorage.setItem(`vtotal3_${userId}_${broker}_keys`, JSON.stringify({ appKey, accountNo }));
+      }
+      localStorage.removeItem(`vtotal3_${broker}_keys`);
 
       // 2. Sync to VM Proxy server
-      const userId = this.getUserId();
       const res = await this.brokerFetch(`/api/user/${broker}-key`, "POST", { appKey, appSecret, accountNo, userId });
 
       if (res && res.success) {
@@ -1112,7 +1163,7 @@ window.BrokerService = {
   const paint = () => {
     try {
       const saved = localStorage.getItem("vtotal3_active_broker");
-      const initialBroker = (saved === "ls" || saved === "kiwoom" || saved === "meritz") ? saved : "meritz";
+      const initialBroker = (saved === "ls" || saved === "kiwoom" || saved === "meritz" || saved === "meritz2") ? saved : "meritz";
       window.BrokerService.switchBrokerMode(initialBroker, true);
     } catch (e) { console.warn("[BrokerService] init:", e.message); }
   };

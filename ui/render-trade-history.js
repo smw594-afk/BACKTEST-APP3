@@ -123,18 +123,18 @@ function escapeTradeHistoryHtml(value) {
 }
 async function toggleView() {
   const broker = window.BrokerService ? window.BrokerService.activeBroker : 'kiwoom';
-  const fillsMode = (broker === 'ls' || broker === 'meritz') ? broker : 'kiwoom';
+  const fillsMode = (broker === 'ls' || broker === 'meritz' || broker === 'meritz2') ? broker : 'kiwoom';
   historyViewMode = historyViewMode === 'strategy' ? fillsMode : 'strategy';
 
   const title = document.getElementById('historyTitle') || document.getElementById('historyModeTitle');
   if (title) {
     title.textContent = historyViewMode === 'ls' ? '📋 LS증권 매매내역'
-      : historyViewMode === 'meritz' ? '📋 메리츠증권 매매내역'
+      : historyViewMode === 'meritz' ? '📋 메리츠1증권 매매내역' : historyViewMode === 'meritz2' ? '📋 메리츠2증권 매매내역'
       : historyViewMode === 'kiwoom' ? '📋 키움증권 매매내역' : '📜 실전 매도 내역';
   }
 
   const thead = document.querySelector('#historyTable thead');
-  if (historyViewMode === 'kiwoom' || historyViewMode === 'meritz' || historyViewMode === 'ls') {
+  if (historyViewMode === 'kiwoom' || historyViewMode === 'meritz' || historyViewMode === 'meritz2' || historyViewMode === 'ls') {
     if (thead) thead.innerHTML = kiwoomHistoryTheadHtml();
     return renderBrokerFills(historyViewMode);
   }
@@ -276,7 +276,7 @@ async function renderBrokerFills(broker) {
   brokerFillsDisplayLimit = 20; // ⭐️ 조회 시 20개로 초기화
   lastBrokerFillsRows = [];
   lastBrokerFillsBroker = broker;
-  const label = broker === 'ls' ? 'LS증권' : (broker === 'meritz' ? '메리츠증권' : '키움증권');
+  const label = broker === 'ls' ? 'LS증권' : (broker === 'meritz' ? '메리츠1증권' : (broker === 'meritz2' ? '메리츠2증권' : '키움증권'));
   const isLight = typeof document !== 'undefined' && document.body && document.body.classList.contains('light-mode');
   const textMuted = isLight ? '#64748b' : '#94a3b8';
   const theadBorderCol = isLight ? 'rgba(15, 23, 42, 0.1)' : 'rgba(255, 255, 255, 0.07)';
@@ -395,6 +395,18 @@ async function refreshSellReconcileFills() {
 
 function renderDBTradeHistory() {
   if (localStorage.getItem('vtotal3_auth') !== 'true') return;
+  if (historyViewMode === 'meritz') {
+    const title = document.getElementById('historyTitle') || document.getElementById('historyModeTitle');
+    if (title) title.textContent = '📋 메리츠1증권 매매내역';
+    renderBrokerFills('meritz');
+    return;
+  }
+  if (historyViewMode === 'meritz2') {
+    const title = document.getElementById('historyTitle') || document.getElementById('historyModeTitle');
+    if (title) title.textContent = '📋 메리츠2증권 매매내역';
+    renderBrokerFills('meritz2');
+    return;
+  }
   if (historyViewMode === 'ls') {
     const title = document.getElementById('historyTitle') || document.getElementById('historyModeTitle');
     if (title) title.textContent = '📋 LS증권 매매내역';
@@ -711,7 +723,7 @@ function renderDBTradeHistory() {
 
       // 슬롯의 실제 브로커(키움 1~3 / LS 4~6) 체결과 행 단위로 대조한 상태.
       const rowBroker = BR ? BR.brokerForSlot(slot) : "kiwoom";
-      const rowBrokerLabel = rowBroker === "ls" ? "LS" : (rowBroker === "meritz" ? "메리츠" : "키움");
+      const rowBrokerLabel = rowBroker === "ls" ? "LS" : (rowBroker === "meritz" ? "메리츠1" : (rowBroker === "meritz2" ? "메리츠2" : "키움"));
       const rawSellDate = String(t.sellDate || t.sell_date || "");
       const normalizedSellDateForLookup = normalizeDateKey(rawSellDate);
       const buyDateStr = String(t.buyDate || t.buy_date || "");
@@ -1051,13 +1063,13 @@ function getClosePriceOnDate(dateStr, slotNum) {
 //    현재 로직에 맞춰 다시 작성했다.
 function syncHistoryViewModeToBroker() {
   const broker = window.BrokerService ? window.BrokerService.activeBroker : 'kiwoom';
-  const wantMode = (broker === 'ls' || broker === 'meritz') ? broker : 'kiwoom';
-  if (historyViewMode === 'kiwoom' || historyViewMode === 'meritz' || historyViewMode === 'ls') {
+  const wantMode = (broker === 'ls' || broker === 'meritz' || broker === 'meritz2') ? broker : 'kiwoom';
+  if (historyViewMode === 'kiwoom' || historyViewMode === 'meritz' || historyViewMode === 'meritz2' || historyViewMode === 'ls') {
     historyViewMode = wantMode;
     const title = document.getElementById('historyTitle') || document.getElementById('historyModeTitle');
     if (title) {
       title.textContent = wantMode === 'ls' ? '📋 LS증권 매매내역'
-        : (wantMode === 'meritz' ? '📋 메리츠증권 매매내역' : '📋 키움증권 매매내역');
+        : (wantMode === 'meritz' ? '📋 메리츠1증권 매매내역' : (wantMode === 'meritz2' ? '📋 메리츠2증권 매매내역' : '📋 키움증권 매매내역'));
     }
     renderBrokerFills(wantMode);
   } else {
@@ -1074,7 +1086,7 @@ function loadMoreTradeHistory() {
       historyDisplayLimit = Math.min(historyDisplayLimit + 20, totalTradesCount);
       renderDBTradeHistory();
     }
-  } else if (historyViewMode === 'kiwoom' || historyViewMode === 'meritz' || historyViewMode === 'ls') {
+  } else if (historyViewMode === 'kiwoom' || historyViewMode === 'meritz' || historyViewMode === 'meritz2' || historyViewMode === 'ls') {
     if (brokerFillsDisplayLimit < lastBrokerFillsRows.length) {
       brokerFillsDisplayLimit = Math.min(brokerFillsDisplayLimit + 20, lastBrokerFillsRows.length);
       renderBrokerFillsRowsHtml(historyViewMode, lastBrokerFillsRows);

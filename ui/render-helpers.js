@@ -238,7 +238,7 @@ function getUserManualPrincipal(targetBroker) {
 }
 
 function getRealtimeOperatingPrincipal(targetBroker) {
-  const broker = targetBroker || (window.BrokerService?.activeBroker) || 'kiwoom';
+  const broker = targetBroker || (window.BrokerService?.activeBroker) || 'meritz';
   const maxSlots = window.MAX_SLOTS || 12;
   let sumRealPrincipal = 0;
   let hasValidData = false;
@@ -246,7 +246,7 @@ function getRealtimeOperatingPrincipal(targetBroker) {
   for (let i = 1; i <= maxSlots; i++) {
     const isThisBroker = window.BrokerService
       ? window.BrokerService.isSlotForBroker(i, broker)
-      : (broker === 'kiwoom' ? i <= 6 : i > 6);
+      : (i <= 5 ? broker === 'meritz' : (i === 6 ? broker === 'meritz2' : (i <= 11 ? broker === 'ls' : broker === 'kiwoom')));
 
     if (isThisBroker && (typeof isSlotActive === 'function' ? isSlotActive(i) : true)) {
       const b = (typeof getBestResult === 'function' && window.lastBTResults)
@@ -292,7 +292,7 @@ function getRealtimeOperatingPrincipal(targetBroker) {
 }
 
 function getInitialAssetTotal(targetBroker) {
-  const broker = targetBroker || (window.BrokerService?.activeBroker) || 'kiwoom';
+  const broker = targetBroker || (window.BrokerService?.activeBroker) || 'meritz';
   const maxSlots = window.MAX_SLOTS || 12;
   let sumActiveInitial = 0;
   let sumAllInitial = 0;
@@ -300,7 +300,7 @@ function getInitialAssetTotal(targetBroker) {
   for (let i = 1; i <= maxSlots; i++) {
     const isThisBroker = window.BrokerService
       ? window.BrokerService.isSlotForBroker(i, broker)
-      : (broker === 'kiwoom' ? i <= 6 : i > 6);
+      : (i <= 5 ? broker === 'meritz' : (i === 6 ? broker === 'meritz2' : (i <= 11 ? broker === 'ls' : broker === 'kiwoom')));
 
     if (isThisBroker) {
       const cfg = (typeof getSlotConfig === 'function')
@@ -402,7 +402,7 @@ function syncManualPrincipalInput(targetBroker) {
   const userValUSD = getUserManualPrincipal(broker);
   const isUserManual = userValUSD > 0;
   const finalValUSD = isUserManual ? userValUSD : getDefaultEstimatedPrincipal(broker);
-  const brokerName = broker === 'meritz' ? '메리츠' : (broker === 'ls' ? 'LS증권' : '키움증권');
+  const brokerName = broker === 'meritz' ? '메리츠1' : (broker === 'meritz2' ? '메리츠2' : (broker === 'ls' ? 'LS증권' : '키움증권'));
   const fx = (window.currentFXRate && window.currentFXRate > 0) ? window.currentFXRate : (window.currencyService?.getCurrentFXRate() || 1450);
 
   if (curr === 'KRW') {
@@ -436,7 +436,7 @@ function updateManualEstimatedPrincipal(val, targetBroker) {
   const cleanStr = String(val === undefined || val === null ? '' : val).trim();
   const rawNum = Number(cleanStr.replace(/[^0-9.-]/g, '')) || 0;
   const uid = (typeof myUserId !== 'undefined' && myUserId) || window.myUserId || localStorage.getItem('vtotal3_id') || '';
-  const brokerName = broker === 'meritz' ? '메리츠' : (broker === 'ls' ? 'LS증권' : '키움증권');
+  const brokerName = broker === 'meritz' ? '메리츠1' : (broker === 'meritz2' ? '메리츠2' : (broker === 'ls' ? 'LS증권' : '키움증권'));
   const curr = getManualPrincipalCurrency(broker);
   const fx = (window.currentFXRate && window.currentFXRate > 0) ? window.currentFXRate : (window.currencyService?.getCurrentFXRate() || 1450);
 
