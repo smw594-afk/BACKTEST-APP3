@@ -24,7 +24,7 @@ function getStopLossEstimatedDate(h, strategyName) {
   }
 
   let strat = (window.MASTER_STRATEGIES && strategyName) ? window.MASTER_STRATEGIES[strategyName] : null;
-  if (!strat && window.MASTER_STRATEGIES) strat = window.MASTER_STRATEGIES["2M3D1-1P"];
+  if (!strat && window.MASTER_STRATEGIES) strat = window.MASTER_STRATEGIES["2M3D2(1.0)"];
   let modeName = h ? (h.mode || 'SF') : 'SF';
   let modeData = strat?.modes?.[modeName] || strat?.modes?.['SF'];
   let tierIdx = Math.max(0, (parseInt(h ? (h.tier || 1) : 1, 10) - 1));

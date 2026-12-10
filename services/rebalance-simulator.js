@@ -83,10 +83,10 @@
       : calculateWRSI_WFRI(qqqData);
 
     const slotStates = activeSlots.map(s => {
-      let curStrat = s.stratName || '2M3D1-1P';
+      let curStrat = s.stratName || '2M3D2(1.0)';
       if (curStrat === 'RSI 3M') curStrat = '3M3D1-R';
       const stratMap = root.MASTER_STRATEGIES || (typeof window !== 'undefined' ? window.MASTER_STRATEGIES : {});
-      if (!stratMap[curStrat]) curStrat = '2M3D1-1P';
+      if (!stratMap[curStrat]) curStrat = '2M3D2(1.0)';
       const M_STRAT = stratMap[curStrat] || {};
       const cfg = M_STRAT.config || {};
       const MODES = M_STRAT.modes || {};

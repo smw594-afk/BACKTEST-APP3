@@ -806,7 +806,12 @@ function resetBacktestChartRenderCache() {
   if (window.barChartSignatures) window.barChartSignatures.periodBarChart = "";
 }
 
-function shouldAutoRefresh() {
+// ⚠️ 2026-12 수정: 마커를 NY 날짜 단독이 아니라 "날짜+구간(pre/post)"으로 구분한다.
+//   예전엔 장전(00:00~09:30 ET, 한국 오후~저녁)에 앱을 열면 그날 마커가 소진돼,
+//   같은 NY 날짜의 장마감 후(16:00~, 한국 다음날 아침) 재계산이 영영 안 돌았다
+//   → 앱 주문표는 종가 반영 전(당일 주문) 그대로, VM은 다음 세션 주문 → "주문표불일치".
+// peek=true 이면 마커를 소진하지 않고 판정만 한다(실제 재계산을 수행할 때만 소진해야 함).
+function shouldAutoRefresh(peek = false) {
   if (!myUserId) return false;
   const now = new Date();
   const nyTimeStr = now.toLocaleString('en-US', { timeZone: 'America/New_York' });
@@ -817,17 +822,20 @@ function shouldAutoRefresh() {
   const nyHour = nyDateObj.getHours();
   const nyMin = nyDateObj.getMinutes();
 
-  // 뉴욕 장 마감(16:00) 이후부터 다음 장 시작(09:30) 전까지 자동 갱신 허용
-  const isMarketClosedTime = (nyHour >= 16 || nyHour < 9 || (nyHour === 9 && nyMin < 30));
+  const isPostClose = nyHour >= 16;
+  const isPreOpen = (nyHour < 9 || (nyHour === 9 && nyMin < 30));
 
-  if (isMarketClosedTime) {
-    if (lastDate !== nyDateStr) {
-      localStorage.setItem('vtotal3_last_auto_ny_' + myUserId, nyDateStr);
+  // 뉴욕 장 마감(16:00) 이후부터 다음 장 시작(09:30) 전까지 자동 갱신 허용
+  if (isPostClose || isPreOpen) {
+    const marker = `${nyDateStr}_${isPostClose ? 'post' : 'pre'}`;
+    if (lastDate !== marker) {
+      if (!peek) localStorage.setItem('vtotal3_last_auto_ny_' + myUserId, marker);
       return true;
     }
   }
   return false;
 }
+window.shouldAutoRefresh = shouldAutoRefresh;
 
 // GCP 유저별 주문시간(KST -> ET) 이후 첫 갱신 여부 추적
 function shouldForceFirstRefreshAfterOrderTime() {
@@ -1119,13 +1127,13 @@ function loadQuickConfigFromLocal() {
   if (document.getElementById('qStrat1')) document.getElementById('qStrat1').value = '1M';
   if (document.getElementById('qStrat2')) document.getElementById('qStrat2').value = '2M3D2(1.0)';
   if (document.getElementById('qStrat3')) document.getElementById('qStrat3').value = '2M3D2(1.2)';
-  if (document.getElementById('qStrat4')) document.getElementById('qStrat4').value = '2M3D1-1P';
+  if (document.getElementById('qStrat4')) document.getElementById('qStrat4').value = '2M3D2(1.0)';
   if (document.getElementById('qStrat5')) document.getElementById('qStrat5').value = '2M3D2(2.0)';
   if (document.getElementById('qStrat6')) document.getElementById('qStrat6').value = '2M3D2(2.1)';
-  if (document.getElementById('qStrat7')) document.getElementById('qStrat7').value = '2M3D2F';
-  if (document.getElementById('qStrat8')) document.getElementById('qStrat8').value = '3M-R';
-  if (document.getElementById('qStrat9')) document.getElementById('qStrat9').value = '3M3D1F-R';
-  if (document.getElementById('qStrat10')) document.getElementById('qStrat10').value = '3M3D3F-R';
+  if (document.getElementById('qStrat7')) document.getElementById('qStrat7').value = '3M-R9TQ(1.0)';
+  if (document.getElementById('qStrat8')) document.getElementById('qStrat8').value = '3MF-R';
+  if (document.getElementById('qStrat9')) document.getElementById('qStrat9').value = '3MF-R(1.0)';
+  if (document.getElementById('qStrat10')) document.getElementById('qStrat10').value = '2M3D2(2.0)';
   if (document.getElementById('qStrat11')) document.getElementById('qStrat11').value = '';
   if (document.getElementById('qStrat12')) document.getElementById('qStrat12').value = '';
 
@@ -2633,12 +2641,43 @@ window.addEventListener('load', () => {
 // 1. shouldAutoRefresh() = true: 마감 후 처음 갱신 시 → 전체 재계산(handleInstantOrder)
 // 2. shouldForceFirstRefreshAfterOrderTime() = true: 주문시간 이후 첫 갱신 → 주문 상태만 갱신
 // ⚠️ handleInstantOrder()는 mainGrid의 레이아웃을 강제로 초기화하므로 홈(주문표) 화면에서만 호출
+// ⭐️ [장시간 백그라운드 복귀 = 재부팅과 동일 처리]
+// "앱을 껐다 켜면 정상"인 이유: 부팅 때만 시세/시트/VM 주문표/체결을 전부 새로 받아 오기 때문.
+// 켜둔 채 장마감(또는 주문시간)을 넘기면 메모리 상의 시세·주문표·체결 캐시가 낡은 채 대조돼 불일치가 남는다.
+// 20분 이상 숨겨져 있었고 그사이 (뉴욕날짜, 장 구간)이 바뀌었으면 부팅 경로를 그대로 다시 탄다.
+function _sessionStaleKey() {
+  try {
+    const ph = typeof nyMarketPhaseForOrderCompare === 'function' ? nyMarketPhaseForOrderCompare() : '';
+    return `${formatDateNY(new Date())}_${ph}`;
+  } catch (e) { return ''; }
+}
+let _hiddenAtMs = 0;
+let _lastActiveKey = '';
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    _hiddenAtMs = Date.now();
+    _lastActiveKey = _sessionStaleKey();
+    return;
+  }
+  if (_hiddenAtMs && Date.now() - _hiddenAtMs >= 20 * 60 * 1000 && _lastActiveKey && _sessionStaleKey() !== _lastActiveKey) {
+    _hiddenAtMs = 0;
+    location.reload();
+    return;
+  }
+  _hiddenAtMs = 0;
+});
+
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     // 전체 재계산이 필요한 경우
-    if (typeof shouldAutoRefresh === 'function' && shouldAutoRefresh()) {
+    // peek로 판정만 하고, 실제 재계산을 수행할 때만 마커를 소진한다.
+    // (다른 화면에 있을 때 소진돼 재계산이 누락되던 문제 방지 — 홈 진입 시 showOrderView가 다시 판정)
+    if (typeof shouldAutoRefresh === 'function' && shouldAutoRefresh(true)) {
       if (window.isOrderView && !window.isStatsMode) {
+        shouldAutoRefresh();
         window.UI.misc.handleInstantOrder();
+      } else if (typeof window.refreshOrderStatusCache === 'function') {
+        window.refreshOrderStatusCache();
       }
     }
     // GCP 주문시간 이후 첫 갱신 — 주문 상태 캐시만 갱신

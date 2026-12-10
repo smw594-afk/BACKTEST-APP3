@@ -1857,7 +1857,7 @@ async function checkAndSyncWithServer(isInitial, forceSync = false, skipAutoSave
           if (isEngOk && syncedNextInfo && syncedNextInfo.qty > 0) {
             // 엔진의 nextOrderInfo에서 원시 매수 정보 추출
             const noi = syncedNextInfo;
-            const curStrat = confData.basics.strategy || '2M3D1-1P';
+            const curStrat = confData.basics.strategy || '2M3D2(1.0)';
             const M_STRAT = MASTER_STRATEGIES[curStrat];
             if (M_STRAT && M_STRAT.modes[noi.mode]) {
               const buyRate = M_STRAT.modes[noi.mode].buy[noi.tier - 1] || 0;
