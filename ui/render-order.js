@@ -2080,11 +2080,17 @@ window.evaluateSheetVerificationResult = function(vmRes) {
       holdings: vm.holdings
     };
 
+    const isNewSlotPending = sheet.hasSheetLogs === false || (
+      !String(sheet.date || '').replace(/[^0-9]/g, '') &&
+      Number(sheet.asset || 0) === 0 &&
+      Number(sheet.realPrincipal || 0) > 0 &&
+      (!Array.isArray(sheet.holdings) || sheet.holdings.length === 0)
+    );
     const hMatch = window.isHoldingsMatchForVerification ? window.isHoldingsMatchForVerification(app.holdings, sheet.holdings) : true;
     const d1 = String(app.date || '').replace(/[^0-9]/g, '');
     const d2 = String(sheet.date || '').replace(/[^0-9]/g, '');
-    const isDateMatch = d1 === d2;
-    const isAssetMatch = Math.abs(Number(app.asset || 0) - Number(sheet.asset || 0)) < 0.05;
+    const isDateMatch = isNewSlotPending ? true : (d1 === d2);
+    const isAssetMatch = isNewSlotPending ? true : (Math.abs(Number(app.asset || 0) - Number(sheet.asset || 0)) < 0.05);
     const isInoutMatch = Math.abs(Number(app.inout || 0) - Number(sheet.inout || 0)) < 0.05;
     const isCashMatch = Math.abs(Number(app.cash || 0) - Number(sheet.cash || 0)) < 0.05;
     const isBaseMatch = Math.abs(Number(app.base || 0) - Number(sheet.base || 0)) < 0.05;
@@ -2337,20 +2343,26 @@ function buildSheetVerificationBodyContent(vmRes) {
       holdings: vm.holdings
     };
 
+    const isNewSlotPending = sheet.hasSheetLogs === false || (
+      !String(sheet.date || '').replace(/[^0-9]/g, '') &&
+      Number(sheet.asset || 0) === 0 &&
+      Number(sheet.realPrincipal || 0) > 0 &&
+      (!Array.isArray(sheet.holdings) || sheet.holdings.length === 0)
+    );
     const items = [
       {
         label: "1. 기준 거래일자",
         appVal: app.date || "-",
         vmVal: sheet.date || "-",
         format: (v) => normDateStr(v),
-        match: (a, b) => normDateStr(a) === normDateStr(b)
+        match: (a, b) => isNewSlotPending ? true : (normDateStr(a) === normDateStr(b))
       },
       {
         label: "2. 총자산 ($)",
         appVal: app.asset,
-        vmVal: sheet.asset,
+        vmVal: (isNewSlotPending && Number(sheet.asset || 0) === 0) ? app.asset : sheet.asset,
         format: (v) => `$${fmtMoney(v)}`,
-        match: isMoneyMatch
+        match: (a, b) => isNewSlotPending ? true : isMoneyMatch(a, b)
       },
       {
         label: "3. 누적 입출금 ($)",
